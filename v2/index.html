@@ -93,28 +93,11 @@ textarea{resize:vertical;min-height:84px;line-height:1.45}
 .btn.wide{width:100%;min-height:44px}
 .lock{padding:12px;border:1px solid var(--bor);border-radius:6px;background:var(--thb)}.lock>div{display:flex;gap:8px}.lock input{min-width:0}
 input:disabled,select:disabled{background:var(--soft);color:var(--mut);cursor:not-allowed}
-/* --- carta organisasi: baris atasan (orgRow) + lajur cawangan (orgUnits) --- */
-#orgEdit{margin-top:20px}#orgText{min-height:360px;font-family:Consolas,monospace}
-.orgBox{background:var(--card);border:1px solid var(--bor);border-top:3px solid var(--pri);border-radius:6px;padding:10px 12px;text-align:center;overflow-wrap:anywhere}
-.orgBox small{display:block;font-size:12px;font-weight:600;color:var(--mut);line-height:1.3}.orgBox b{display:block;font-weight:600;margin-top:3px}
-.orgBox.dot{border:1.5px dashed var(--prit)}
-.orgU{text-align:center;font-size:16px;font-weight:700;padding:8px;border-radius:6px;background:var(--pri);color:#fff}
-.orgNote{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:13px;color:var(--mut)}.orgNote::before{content:'';flex:none;width:26px;border-top:2px dashed var(--prit)}
-@media(min-width:1024px){
- .orgTop{width:230px;margin:0 auto}.orgLine{width:2px;height:22px;margin:0 auto;background:var(--inpbor)}
- .orgRow{display:flex;justify-content:center;position:relative;padding-bottom:22px}
- .orgRow::before{content:'';position:absolute;left:calc(50% - 1px);top:0;bottom:0;width:2px;background:var(--inpbor)}
- .orgHalf{flex:1 1 0;display:flex;min-width:0;padding:0 14px}.orgHalf:first-child{justify-content:flex-end}
- .orgHalf .orgC{flex:0 1 210px}
- .orgC{position:relative;padding:22px 8px 0;min-width:0}
- .orgC::before{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:var(--inpbor)}
- .orgC::after{content:'';position:absolute;left:calc(50% - 1px);top:0;height:22px;width:2px;background:var(--inpbor)}
- .orgHalf:first-child .orgC:first-child::before,.orgUnits .orgC:first-child::before{left:50%}
- .orgHalf:last-child .orgC:last-child::before,.orgUnits .orgC:last-child::before{right:50%}
- .orgHalf:first-child .orgC:last-child::before{right:-14px}.orgHalf:last-child .orgC:first-child::before{left:-14px}
- .orgUnits{display:flex}.orgUnits .orgC{flex:1 1 0}.orgUnits .orgC:only-child::before{display:none}
- .orgC .orgBox+.orgBox,.orgU+.orgBox{margin-top:10px}
-}
+/* --- carta organisasi: gambar (ditukar dari PDF semasa upload) --- */
+#orgEdit{margin-top:20px}
+.orgPg{overflow:auto;background:#fff;border:1px solid var(--bor);border-radius:8px;margin-bottom:12px;-webkit-overflow-scrolling:touch}
+.orgPg img{display:block;width:100%;height:auto;cursor:zoom-in}.orgPg.zoom img{width:max(1400px,180%);max-width:none;cursor:zoom-out}
+.orgFoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 .polRow{border-top:1px solid var(--bor);margin-top:14px;padding-top:12px}.polRow>b{display:block;overflow-wrap:anywhere;font-size:13px;margin-bottom:8px}
 #polList details{padding:10px 0 0}#polList summary{cursor:pointer;font-size:13px;color:var(--mut);min-height:28px}
 .fbtns{display:flex;gap:8px;margin-top:14px}.fbtns .btn{flex:1;min-height:44px}
@@ -254,12 +237,6 @@ tr:hover td{background:var(--hov)}
  .hero .big{font-size:42px}.big{font-size:26px}
  .chart{height:150px;gap:4px}.chart .col b,.chart .col span{font-size:11px}
  .ib{width:44px;height:44px}
- /* carta: pokok menegak dgn garis di kiri */
- .orgLine{width:2px;height:14px;margin-left:20px;background:var(--inpbor)}
- .orgBox{text-align:left}.orgRow,.orgUnits{border-left:2px solid var(--inpbor);margin-left:20px;padding-left:18px}
- .orgC{position:relative;padding-top:12px}.orgC::before{content:'';position:absolute;left:-18px;top:36px;width:18px;height:2px;background:var(--inpbor)}
- .orgUnits .orgC{padding-top:20px}.orgUnits .orgC::before{top:38px}
- .orgU{text-align:left;padding:8px 12px}.orgC .orgBox+.orgBox,.orgU+.orgBox{margin-top:8px}
  .mk{display:inline}.mh{display:none!important}
  /* jadual .cards jadi kad: tr = kad, td susun ikut kelas m-* */
  .tblwrap.cw{overflow:visible;background:transparent;border:0}
@@ -642,10 +619,10 @@ window.addEventListener('appinstalled', function () {
     </div>
     <div id="orgForm" style="display:none">
       <h3 class="mh" data-i18n="org_edit">Kemas kini carta</h3>
-      <label for="orgText" data-i18n="org_text">Senarai jawatan dan nama</label>
-      <textarea id="orgText" spellcheck="false" oninput="orgDirty=true"></textarea>
+      <label for="orgFile" data-i18n="org_file">Fail carta (PDF)</label>
+      <div class="drop"><input type="file" id="orgFile" accept="application/pdf"></div>
       <div class="sub" data-i18n="org_help"></div>
-      <div class="fbtns"><button class="btn" onclick="saveOrg()" data-i18n="org_save">Simpan Carta</button><button class="btn ghost" onclick="orgDirty=false;polLogout()" data-i18n="rw_logout">Log Keluar</button></div>
+      <div class="fbtns"><button class="btn" id="orgSaveBtn" onclick="saveOrg()"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg><span data-i18n="org_save">Upload Carta</span></button><button class="btn ghost" onclick="polLogout()" data-i18n="rw_logout">Log Keluar</button></div>
     </div>
   </div>
 </div>
@@ -834,12 +811,12 @@ h_policy:['Polisi keselamatan dan alam sekitar syarikat','Company safety and env
 a_pol_auth:['Log masuk ID SAFETY STEERING atau ADMIN dahulu.','Please log in with ID SAFETY STEERING or ADMIN first.'],
 a_pol_fill:['Sila isi syarikat dan tarikh polisi untuk setiap fail.','Please fill in the company and policy date for every file.'],
 a_pol_ok:['{n} polisi berjaya diupload.','{n} policies uploaded.'],a_pol_fail:['Gagal upload: {s}. Sila cuba lagi.','Upload failed: {s}. Please try again.'],
-org_login:['Log masuk untuk kemas kini carta','Log in to update the chart'],org_edit:['Kemas kini carta','Update chart'],org_text:['Senarai jawatan dan nama','Positions and names'],org_save:['Simpan Carta','Save Chart'],
-org_help:['Satu baris untuk satu kotak: JAWATAN: NAMA (asingkan beberapa nama dengan koma). Baris kosong memulakan aras baharu. Tulis [CAWANGAN] sebelum senarai jawatan cawangan itu.','One line per box: POSITION: NAME (separate several names with commas). A blank line starts a new level. Write [BRANCH] before that branch\'s positions.'],
-org_none:['Carta belum diisi. Log masuk ID SAFETY STEERING atau ADMIN untuk mengisinya.','The chart is empty. Log in with ID SAFETY STEERING or ADMIN to fill it in.'],
-org_dot:['Garis putus-putus: SSS setiap cawangan juga berhubung dengan Group HSE Coordinator.','Dashed line: each branch SSS is also linked to the Group HSE Coordinator.'],
-org_upd:['Dikemas kini {t} oleh {b}','Updated {t} by {b}'],h_org:['Jawatankuasa Safety, Health & Environment (SHE)','Safety, Health & Environment (SHE) Committee'],
-a_org_bad:['Baris ini tidak betul: "{s}". Guna format JAWATAN: NAMA.','This line is not valid: "{s}". Use the format POSITION: NAME.'],a_org_empty:['Carta masih kosong.','The chart is still empty.'],a_org_ok:['Carta disimpan.','Chart saved.'],
+org_login:['Log masuk untuk upload carta','Log in to upload the chart'],org_edit:['Upload carta terkini','Upload latest chart'],org_file:['Fail carta (PDF)','Chart file (PDF)'],org_save:['Upload Carta','Upload Chart'],
+org_help:['PDF ditukar kepada gambar dan terus dipaparkan di halaman ini. Maksimum 3MB, 5 muka surat. Carta sedia ada akan diganti.','The PDF is converted to an image and shown on this page. Up to 3MB, 5 pages. The current chart will be replaced.'],
+org_none:['Carta belum diupload. Log masuk ID SAFETY STEERING atau ADMIN untuk upload.','No chart uploaded yet. Log in with ID SAFETY STEERING or ADMIN to upload.'],
+org_zoom:['Tekan carta untuk besarkan','Tap the chart to enlarge'],org_pdf:['Buka PDF asal','Open original PDF'],
+org_upd:['Diupload {t} oleh {b}','Uploaded {t} by {b}'],h_org:['Jawatankuasa Safety, Health & Environment (SHE)','Safety, Health & Environment (SHE) Committee'],
+a_org_ok:['Carta diupload.','Chart uploaded.'],a_org_err:['Carta gagal diupload. Pastikan ada internet dan fail PDF tidak rosak atau berkunci, kemudian cuba lagi.','Chart upload failed. Check your internet connection and that the PDF is not damaged or locked, then try again.'],a_org_pages:['PDF ini melebihi 5 muka surat.','This PDF has more than 5 pages.'],
 a_mh_fill:['Sila isi bulan, site dan jumlah manhour.','Please fill in month, site and total manhours.'],
 a_mh_upd_ok:['Manhour dikemaskini','Manhours updated'],
 a_mh_ok:['Manhour disimpan','Manhours saved'],
@@ -1259,7 +1236,7 @@ function polOK(){return adminOK||ltiOK()}
 function polView(){const ok=polOK();$('polLogin').style.display=ok?'none':'';$('polForm').style.display=ok?'':'none';
  PAGE_ACT.policy=ok?['up','']:['shield','rw_btn_login'];FORM_T.policy=ok?'pol_up':'pol_login';
  $('orgLogin').style.display=ok?'none':'';$('orgForm').style.display=ok?'':'none';
- PAGE_ACT.org=ok?['edit','btn_edit']:['org','rw_btn_login'];FORM_T.org=ok?'org_edit':'org_login';renderPolicy();renderOrg()}
+ PAGE_ACT.org=ok?['up','']:['org','rw_btn_login'];FORM_T.org=ok?'org_edit':'org_login';renderPolicy();renderOrg()}
 function polLogin(k='pol'){const id=$(k+'Id').value.trim().toUpperCase(),p=$(k+'Pass').value;
  const u=(D.users||[]).find(x=>isLtiUser(x)&&x.pass===p);
  if(id==='ADMIN'&&p===(D.pass||'sradmin'))adminOK=true;
@@ -1308,37 +1285,40 @@ function renderPolicy(){const ok=polOK();
   :`<div class="card empty">${T('pol_none')}</div>`}
 
 /* ===== SAFETY ORG. CHART =====
- * Satu rekod sahaja: D.orgchart=[{id:'main',text,by,upl,updatedAt}]. Nama staf
- * sengaja TIDAK ditulis dlm kod (repo GitHub awam) — hanya dlm Firestore.
- * Format text: "JAWATAN: NAMA, NAMA"; baris kosong = aras baharu; [CAWANGAN] = lajur. */
-let orgDirty=false;
-const orgRec=()=>D.orgchart.find(r=>r.id==='main');
-function orgParse(t){const rows=[],units=[];let cur=null,unit=false,bad='';
- String(t||'').split(/\r?\n/).forEach(l=>{l=l.trim();
-  if(!l){if(!unit)cur=null;return}
-  const u=/^\[(.+)\]$/.exec(l);if(u){unit=true;cur=[];units.push({name:u[1].trim(),box:cur});return}
-  const i=l.indexOf(':');if(i<1){bad=bad||l;return}
-  if(!cur){cur=[];rows.push(cur)}
-  cur.push({role:l.slice(0,i).trim(),names:l.slice(i+1).split(',').map(x=>x.trim()).filter(Boolean)})});
- return{rows,units,bad}}
-function renderOrg(){const r=orgRec(),{rows,units}=orgParse(r&&r.text);
- if(!orgDirty)$('orgText').value=r?r.text:'';
- if(!rows.length&&!units.length){$('orgChart').innerHTML=`<div class="card empty">${T('org_none')}</div>`;return}
- const all=[...rows.flat(),...units.flatMap(u=>u.box)],has=k=>all.some(b=>b.role.toUpperCase()===k),dot=has('GROUP HSE COORDINATOR')&&has('SSS');
- const box=(b,c)=>`<div class="orgBox ${c||''}${dot&&/^(SSS|GROUP HSE COORDINATOR)$/i.test(b.role)?' dot':''}"><small>${esc(b.role)}</small>${(b.names.length?b.names:['-']).map(n=>`<b>${esc(n)}</b>`).join('')}</div>`;
- const cell=b=>`<div class="orgC">${box(b)}</div>`;let h='';
- /* baris 1 kotak = atasan di tengah; >1 kotak = dibahagi kiri/kanan garis utama */
- rows.forEach((row,i)=>{const last=i===rows.length-1&&!units.length;
-  if(row.length===1)h+=box(row[0],'orgTop')+(last?'':'<div class="orgLine"></div>');
-  else{const m=Math.ceil(row.length/2);h+=`<div class="orgRow"><div class="orgHalf">${row.slice(0,m).map(cell).join('')}</div><div class="orgHalf">${row.slice(m).map(cell).join('')}</div></div>`}});
- if(units.length)h+=`<div class="orgUnits">${units.map(u=>`<div class="orgC"><div class="orgU">${esc(u.name)}</div>${u.box.map(b=>box(b)).join('')}</div>`).join('')}</div>`;
- $('orgChart').innerHTML=h+(dot?`<div class="orgNote">${T('org_dot')}</div>`:'')+`<div class="sub">${T('org_upd').replace('{t}',()=>esc(r.upl)).replace('{b}',()=>esc(r.by))}</div>`}
-function saveOrg(){if(!polOK())return alert(T('a_pol_auth'));
- const text=$('orgText').value.trim(),p=orgParse(text);
- if(p.bad)return alert(T('a_org_bad').replace('{s}',()=>p.bad));
- if(!p.rows.length&&!p.units.length)return alert(T('a_org_empty'));
- const v={id:'main',text,by:ltiOK()?EVAL.uid:'ADMIN',upl:todayStr(),updatedAt:Date.now()};
- D.orgchart=[v];orgDirty=false;save();closeForm();alert(T('a_org_ok'))}
+ * Satu rekod: D.orgchart=[{id:'main',pages:[url gambar],pdfUrl,fname,by,upl,updatedAt}].
+ * PDF ditukar jadi JPEG SEKALI semasa upload guna PDF.js — dimuat dari CDN hanya
+ * bila admin upload (pengecualian "tiada library", spt Firebase SDK). Pelihat
+ * cuma muat <img>, jadi berfungsi di semua telefon tanpa pembaca PDF. */
+const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
+async function pdfToJpegs(file){const lib=await import(PDFJS+'pdf.min.mjs');lib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.mjs';
+ const task=lib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}),doc=await task.promise,out=[];
+ try{if(doc.numPages>5)throw Object.assign(Error('pages'),{key:'a_org_pages'});
+  for(let i=1;i<=doc.numPages;i++){const p=await doc.getPage(i),b=p.getViewport({scale:1}),vp=p.getViewport({scale:2600/Math.max(b.width,b.height)});
+   const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+   await p.render({canvasContext:c.getContext('2d'),viewport:vp,background:'#fff'}).promise;
+   out.push(await new Promise((ok,no)=>c.toBlob(x=>x?ok(x):no(Error('canvas')),'image/jpeg',0.9)))}
+ }finally{task.destroy()}
+ return out}
+/* Tak lukis semula jika tiada perubahan — elak zoom hilang setiap kali data disegerak */
+let orgHtml='';
+function renderOrg(){const r=D.orgchart.find(x=>x.id==='main');
+ if(!r||!r.pages||!r.pages.length){orgHtml='';$('orgChart').innerHTML=`<div class="card empty">${T('org_none')}</div>`;return}
+ const h=r.pages.map((u,i)=>`<div class="orgPg"><img src="${esc(u)}" alt="Safety Org. Chart ${i+1}" title="${T('org_zoom')}" onclick="this.parentNode.classList.toggle('zoom')"></div>`).join('')+
+  `<div class="orgFoot"><div class="sub" style="margin:0">${T('org_zoom')}. ${T('org_upd').replace('{t}',()=>esc(r.upl)).replace('{b}',()=>esc(r.by))}</div><a class="btn ghost sml" style="text-decoration:none" href="${esc(r.pdfUrl)}" target="_blank" rel="noopener">${T('org_pdf')}</a></div>`;
+ if(h!==orgHtml)$('orgChart').innerHTML=orgHtml=h}
+async function saveOrg(){if(!polOK())return alert(T('a_pol_auth'));
+ const f=$('orgFile').files[0];if(!f)return alert(T('a_rp_file'));
+ if(f.type!=='application/pdf')return alert(T('a_rp_pdf'));
+ if(f.size>3*1024*1024)return alert('Max 3MB — '+(f.size/1048576).toFixed(1)+'MB');
+ const by=ltiOK()?EVAL.uid:'ADMIN',b=$('orgSaveBtn'),lb=b.querySelector('span');b.disabled=true;lb.textContent=T('pol_busy');
+ try{const imgs=await pdfToJpegs(f),dir='orgchart/'+uid()+'/';
+  const put=async(n,x,t)=>(await fsStorage.ref(dir+n).put(x,{contentType:t})).ref.getDownloadURL();
+  const pages=[];for(let i=0;i<imgs.length;i++)pages.push(await put('carta-'+(i+1)+'.jpg',imgs[i],'image/jpeg'));
+  const pdfUrl=await put(f.name,f,'application/pdf');
+  D.orgchart=[{id:'main',pages,pdfUrl,fname:f.name,by,upl:todayStr(),updatedAt:Date.now()}];
+  save();$('orgFile').value='';closeForm();alert(T('a_org_ok'))
+ }catch(e){console.error('[Carta] upload gagal',e);alert(T(e.key||'a_org_err'))}
+ finally{b.disabled=false;lb.textContent=T('org_save')}}
 
 /* ===== SITE VISIT CHECKLIST ===== */
 const SV_TPL={
