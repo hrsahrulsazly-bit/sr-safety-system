@@ -91,6 +91,8 @@ textarea{resize:vertical;min-height:84px;line-height:1.45}
 .btn.ghost{background:var(--card);color:var(--txt);border-color:var(--inpbor)}.btn.ghost:hover{background:var(--soft)}
 .btn.red{background:var(--card);color:var(--red);border-color:var(--red)}.btn.red:hover{background:var(--redbg)}
 .btn.wide{width:100%;min-height:44px}
+.lock{padding:12px;border:1px solid var(--bor);border-radius:6px;background:var(--thb)}.lock>div{display:flex;gap:8px}.lock input{min-width:0}
+input:disabled,select:disabled{background:var(--soft);color:var(--mut);cursor:not-allowed}
 .fbtns{display:flex;gap:8px;margin-top:14px}.fbtns .btn{flex:1;min-height:44px}
 .ib{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;background:var(--card);color:var(--mut);border:1px solid var(--bor);border-radius:6px;cursor:pointer}
 .ib:hover{background:var(--soft)}.ib.p{color:var(--prit)}.ib.r{color:var(--red)}
@@ -400,6 +402,8 @@ window.addEventListener('appinstalled', function () {
       <div><label for="mhHari" data-i18n="lbl_hari">Jumlah Hari</label><input type="number" id="mhHari" min="0" placeholder="0"></div>
       <div><label for="mhJam" data-i18n="lbl_manhour">Jumlah Manhour</label><input type="number" id="mhJam" min="0" placeholder="0"></div>
       <div><label for="mhLTI" data-i18n="lbl_lti">Bil. Kes LTI</label><input type="number" id="mhLTI" min="0" placeholder="0"></div>
+      <div class="w2 lock" id="mhLtiLock" style="display:none"><label for="mhLtiPass" data-i18n="lti_lock">Untuk ubah LTI, log masuk ID SAFETY STEERING</label>
+        <div><input type="password" id="mhLtiPass" autocomplete="off" data-i18n-ph="rw_pass" placeholder="Kata Laluan" onkeydown="if(event.key==='Enter')ltiLogin()"><button class="btn ghost" onclick="ltiLogin()" data-i18n="rw_btn_login">Log Masuk</button></div></div>
       <div class="w2"><label for="mhPIC" data-i18n="lbl_pic">Nama PIC</label><input type="text" id="mhPIC" data-i18n-ph="lbl_pic" placeholder="Nama PIC"></div>
       <div class="w2"><label for="mhRemark" data-i18n="lbl_remark">Remark</label><input type="text" id="mhRemark" data-i18n-ph="lbl_remark_ph" placeholder="Catatan kemalangan / lain-lain (jika ada)"></div>
     </div>
@@ -738,6 +742,9 @@ al_ok:['Semua site telah hantar report & manhour {m}.','All sites have submitted
 al_due:['Peringatan: Report & manhour {m} perlu dihantar sebelum 7hb {c}. Belum lengkap: {s}','Reminder: {m} report & manhours must be submitted before the 7th of {c}. Pending: {s}'],
 al_late:['LEWAT: Report & manhour {m} sepatutnya dihantar sebelum 7hb {c}. Belum lengkap: {s}','OVERDUE: {m} report & manhours were due before the 7th of {c}. Pending: {s}'],
 d_next_none:['Tiada program dirancang. Sila daftar di tab Safety Program.','No programs planned. Register one in the Safety Program tab.'],
+lti_lock:['Untuk ubah LTI, log masuk ID SAFETY STEERING','To change LTI, log in with ID SAFETY STEERING'],
+a_lti_pass:['Kata laluan SAFETY STEERING salah.','Incorrect SAFETY STEERING password.'],
+a_lti_del:['Rekod ini ada kes LTI. Tekan Edit dan log masuk ID SAFETY STEERING dahulu sebelum padam.','This record has an LTI case. Press Edit and log in with ID SAFETY STEERING before deleting.'],
 a_mh_fill:['Sila isi bulan, site dan jumlah manhour.','Please fill in month, site and total manhours.'],
 a_mh_upd_ok:['Manhour dikemaskini','Manhours updated'],
 a_mh_ok:['Manhour disimpan','Manhours saved'],
@@ -1048,12 +1055,23 @@ function fillSites(){['mhSite','rpSite','pgSite','svSite','rwSite'].forEach(id=>
 
 /* ===== MANHOUR ===== */
 let mhEditId=null;
+/* Ubah LTI pada rekod sedia ada perlu log masuk ID SAFETY STEERING (akaun
+ * sama dlm D.users / Safety Reward). Medan lain & rekod baharu kekal bebas. */
+const LTI_UID='SAFETY STEERING';
+const isLtiUser=u=>!!u&&u.uid.trim().toUpperCase()===LTI_UID;
+function ltiOK(){return isLtiUser(EVAL)}
+function ltiView(){const lock=!!mhEditId&&!ltiOK();$('mhLTI').disabled=lock;$('mhLtiLock').style.display=lock?'':'none';$('mhLtiPass').value='';
+ if(lock){const r=D.manhours.find(x=>x.id===mhEditId);if(r)$('mhLTI').value=r.lti||''}}
+function ltiLogin(){const p=$('mhLtiPass').value,u=(D.users||[]).find(x=>isLtiUser(x)&&x.pass===p);
+ if(!u)return alert(T('a_lti_pass'));
+ if(rwEditId)cancelEditRW();
+ EVAL=u;rwView();buildRW();renderRW();ltiView();$('mhLTI').focus()}
 function addMH(){const b=$('mhBulan').value,s=$('mhSite').value,p=+$('mhPekerja').value,hari=+$('mhHari').value||0,j=+$('mhJam').value,
  lti=+$('mhLTI').value||0,pic=$('mhPIC').value.trim(),remark=$('mhRemark').value.trim();
  if(!b||!s||!j)return alert(T('a_mh_fill'));
  if(mhEditId){
   const r=D.manhours.find(x=>x.id===mhEditId);
-  if(r){r.bulan=b;r.site=s;r.pekerja=p;r.hari=hari;r.jam=j;r.lti=lti;r.pic=pic;r.remark=remark;r.updatedAt=Date.now()}
+  if(r){r.bulan=b;r.site=s;r.pekerja=p;r.hari=hari;r.jam=j;if(ltiOK())r.lti=lti;r.pic=pic;r.remark=remark;r.updatedAt=Date.now()}
   save();cancelEditMH();closeForm();alert(T('a_mh_upd_ok'));return}
  D.manhours.push({id:uid(),bulan:b,site:s,pekerja:p,hari,jam:j,lti,pic,remark,updatedAt:Date.now()});save();
  $('mhJam').value='';$('mhPekerja').value='';$('mhHari').value='';$('mhLTI').value='';$('mhPIC').value='';$('mhRemark').value='';closeForm();alert(T('a_mh_ok'))}
@@ -1061,13 +1079,15 @@ function editMH(id){const r=D.manhours.find(x=>x.id===id);if(!r)return;
  mhEditId=id;
  $('mhBulan').value=r.bulan;$('mhSite').value=r.site;$('mhPekerja').value=r.pekerja||'';$('mhHari').value=r.hari||'';
  $('mhJam').value=r.jam||'';$('mhLTI').value=r.lti||'';$('mhPIC').value=r.pic||'';$('mhRemark').value=r.remark||'';
- $('mhSaveBtn').textContent=T('btn_update_mh');$('mhCancelBtn').style.display='';
+ ltiView();$('mhSaveBtn').textContent=T('btn_update_mh');$('mhCancelBtn').style.display='';
  openForm();$('mhBulan').scrollIntoView({behavior:'smooth',block:'center'})}
 function cancelEditMH(){mhEditId=null;closeForm();
  $('mhJam').value='';$('mhPekerja').value='';$('mhHari').value='';$('mhLTI').value='';$('mhPIC').value='';$('mhRemark').value='';
- $('mhBulan').value=prevMonth();
+ $('mhBulan').value=prevMonth();ltiView();
  $('mhSaveBtn').textContent=T('btn_save_mh');$('mhCancelBtn').style.display='none'}
-function delItem(arr,id){if(!confirm(T('a_del')))return;
+function delItem(arr,id){
+ if(arr==='manhours'&&!ltiOK()&&(D.manhours.find(x=>x.id===id)||{}).lti)return alert(T('a_lti_del'));
+ if(!confirm(T('a_del')))return;
  if(!D.tombstones)D.tombstones=[];D.tombstones.push({ent:arr,id,ts:Date.now()});
  D[arr]=D[arr].filter(x=>x.id!==id);save()}
 function renderMH(){const mf=$('mhMonthFilter')?$('mhMonthFilter').value:'',sf=$('mhSiteFilter')?$('mhSiteFilter').value:'',
@@ -1589,7 +1609,7 @@ function rwLogin(){const id=$('rwId').value.trim(),p=$('rwPass').value;
  const u=(D.users||[]).find(x=>x.uid.toLowerCase()===id.toLowerCase()&&x.pass===p);
  if(!u)return alert(T('a_rw_fail'));
  EVAL=u;$('rwId').value='';$('rwPass').value='';closeForm();rwView();rwFillKat();buildRW();renderRW()}
-function rwLogout(){EVAL=null;rwView();renderRW()}
+function rwLogout(){EVAL=null;ltiView();rwView();renderRW()}
 function rwView(){const canSee=EVAL||adminOK;
  $('rwLogin').style.display=canSee?'none':'';renderHeader();
  $('rwMain').style.display=canSee?'block':'none';
